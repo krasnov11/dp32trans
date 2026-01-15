@@ -1,0 +1,21 @@
+.data
+	
+	v1, 
+	v2,
+	v3,
+	v4,
+	v5,
+	v6,
+	v7,
+	v8
+
+.code
+	add v1, 10, 2 
+	sub v2, 10, 2 
+	mul v3, 10, 2 
+	div v4, 10, 2 
+
+	and  v5, 10, 2 
+	or   v6, 10, 2 
+	xor  v7, 10, 2 
+	mask v8, 10, 2 

@@ -1,0 +1,41 @@
+<program>         ::=  <data_section> <code_section>
+
+<data_section>    ::=  '.data' [ <variables> ]
+
+<variables>       ::=  <var_declaration> { ',' <var_declaration> }
+
+<code_section>    ::=  '.code' { <mark_command> }
+
+<reg_alias_def>   ::=  <reg_alias> <register>
+
+<mark_command>    ::=  [ ( <mark> | <reg_alias_def> ) { <mark> | <reg_alias_def> } ] [ <command> ]
+
+<mark>            ::=  <id> ':'
+
+<command>         ::=  <alu_command> (<var> | <register> | <reg_alias> ) <arg> <arg>    | 
+                       <jamp_command> <mark_id>                                         |
+                       'mov' (<var> | <register> | <reg_alias> ) ',' <arg>              |
+                       'nop'
+
+<alu_command>     ::=  'add' | 'sub' | 'mul' | 'div' | 'and' | 'or'  | 'xor' | 'mask'
+
+<jamp_command>    ::=  'jmp' | 'jnz' | 'jgze' | 'jgz' | 'jz' | 'jlz' | 'jlze'
+
+<mark_id>         ::=  <id>
+
+<var_declaration> ::=  <id> [ '{' <sign_num>  { ',' <sign_num>  } '}' ]
+
+<var>             ::=  <id>  [ '[' <reg> | <reg_alias> ']' ]
+
+<arg>             ::=  <var> | <sign_num> | <register> | <reg_alias>
+
+<reg_alias>       ::=  '%' <id>
+ 
+<num>             ::=  [ '+' | '-' ] <digit> { <digit> }
+
+<sign_num>        ::=  [ '+' | '-' ] <num>
+
+<id>              ::=  <letter> { <letter> | <digit> | '_' }
+<letter>          ::=  'a' .. 'z'
+<digit>           ::=  '0' .. '9'
+<register>        ::=  '$' <digit> { <digit> }
