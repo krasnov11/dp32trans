@@ -1,0 +1,598 @@
+﻿ ParseFile("code/bucket_sort.dp32",True)
+   Source: AsmParserTests.cs line 82
+   Duration: 6 ms
+
+  Standard Output: 
+F:\Education\politeh\Courses\2\ЯМОЦА\labs\s2\02\dp32trans\tests\dp32trans.Test\bin\Debug\net8.0\code\bucket_sort.dp32
+-----------------------
+
+    1|  .data
+    2|  
+    3|  	input {44, 22, 13, 3, 4, 120, 14, 68, 42, 77},
+    4|  	output[10],
+    5|  	head[10],
+    6|  	refs[10],
+    7|  	len   {10}
+    8|  
+    9|  .code
+   10|  
+   11|  // In:      44  22  13   3   4 120  14  68  42  77
+   12|  // Heads:    4   6  -1   8  -1   7   9  -1  -1   5
+   13|  // Refs:    -1  -1   1  -1   3  -1   2  -1   0  -1
+   14|  // Out:      3   4  13  14  22  42  44  68  77 120
+   15|  //
+   16|  // Buckets:
+   17|  //   0:    4   3
+   18|  //   1:   14  13  22
+   19|  //   2:
+   20|  //   3:   42  44
+   21|  //   4:
+   22|  //   5:   68
+   23|  //   6:   77
+   24|  //   7:
+   25|  //   8:
+   26|  //   9:  120
+   27|  
+   28|  	%zero     $16   // always 0
+   29|  	%one      $17   // always 1
+   30|  	%neg_one  $18   // always -1
+   31|  
+   32|  	mov %zero,     0
+   33|  	mov %one,      1
+   34|  	mov %neg_one, -1
+   35|  
+   36|  	%i        $0
+   37|  	%len      $1
+   38|  	%max      $2
+   39|  	%tmp1     $10
+   40|  	%tmp2     $11
+   41|  
+   42|  //-----------------------------------------------------------
+   43|  //       Find max value in input (assume min value == 0)
+   44|  //
+   45|  //   var max = uint.MinValue;
+   46|  //   for (var i = 0; i < length; ++i)
+   47|  //   {
+   48|  //       bucketHead[i] = -1;
+   49|  //       bucketRef[i] = -1;
+   50|  //       max = Math.Max(max, array[i]);
+   51|  //   }
+   52|  
+   53|  	mov %i, %zero
+   54|  	mov %len, len
+   55|  	mov %max, %zero
+   56|  
+   57|  	jmp max_body             // goto loop body
+   58|  
+   59|  max_cond:
+   60|  	add %i, %i, %one
+   61|  	sub %tmp1, %len, %i      //
+   62|  	jlze max_end             // if (tmp <= 0) exit loop max
+   63|  
+   64|  max_body:
+   65|  
+   66|  	mov head[%i], %neg_one   // bucketHead[i] = -1;
+   67|  	mov refs[%i], %neg_one   // bucketRef[i] = -1;
+   68|  
+   69|  	mov %tmp1, input[%i]     // input[i]
+   70|  
+   71|  	sub %tmp2, %max, %tmp1
+   72|  	jgze max_cond
+   73|  
+   74|  	mov %max, %tmp1
+   75|  
+   76|  	jmp max_cond             // check loop condition
+   77|  max_end:
+   78|  
+   79|  //          Find max value in input - END
+   80|  //----------------------------------------------------
+   81|  
+   82|  
+   83|  
+   84|  
+   85|  //-----------------------------------------------------------
+   86|  //         Fill buckets
+   87|  //
+   88|  //    var aboveMax = max + 1;
+   89|  //
+   90|  //    for (var i = 0; i < elementCount; ++i)
+   91|  //    {
+   92|  //        // определить в какую корзину попадает число
+   93|  //        var bi = (int)(array[i] * elementCount / aboveMax);
+   94|  //
+   95|  //        bucketRef[i] = bucketHead[bi];
+   96|  //        bucketHead[bi] = i;
+   97|  //    }
+   98|  
+   99|  	add %max, %max, %one     //  var aboveMax = max + 1;
+  100|  
+  101|  	%bi   $3         // bucket index
+  102|  
+  103|  	mov %i, %zero
+  104|  	mov %len, len
+  105|  
+  106|  	jmp bucket_body             // goto loop body
+  107|  
+  108|  bucket_cond:
+  109|  
+  110|  	add %i, %i, %one
+  111|  	sub %tmp1, %len, %i         //
+  112|  	jlze bucket_end             // if (tmp <= 0) exit loop max
+  113|  
+  114|  bucket_body:
+  115|  
+  116|  	// var bi = (int)(array[i] * elementCount / aboveMax);
+  117|  	mul %tmp1, %len, input[%i]
+  118|  	div %bi, %tmp1, %max
+  119|  
+  120|  	mov refs[%i], head[%bi]      // bucketRef[i] = bucketHead[bi];
+  121|  	mov head[%bi], %i            // bucketHead[bi] = i;
+  122|  
+  123|  	jmp bucket_cond             // check loop condition
+  124|  bucket_end:
+  125|  
+  126|  //          Fill buckets - END
+  127|  //----------------------------------------------------
+  128|  
+  129|  
+  130|  //----------------------------------------------------
+  131|  //          Fill out array
+  132|  //
+  133|  //  var outIndex = 0;
+  134|  //  for (var bi = 0; bi < elementCount; ++bi)
+  135|  //  {
+  136|  //      var headIndex = bucketHead[bi];
+  137|  //      if (headIndex < 0)
+  138|  //          continue;
+  139|  //      outArray[outIndex] = array[headIndex];
+  140|  //
+  141|  //      // запомнили индекс начала корзины
+  142|  //      var begin = outIndex;
+  143|  //      ++outIndex;
+  144|  //
+  145|  //      // какой элемент идет за головным
+  146|  //      var itemRef = bucketRef[headIndex];
+  147|  //      while (itemRef >= 0) // пока есть следующий элемент
+  148|  //      {
+  149|  //          var cur = outIndex;
+  150|  //          ++outIndex;
+  151|  //          var value = array[itemRef];
+  152|  //
+  153|  //          while (cur > begin && outArray[cur - 1] > value)
+  154|  //          {
+  155|  //              // сдвиг элементов
+  156|  //              outArray[cur] = outArray[cur - 1];
+  157|  //              --cur;
+  158|  //          }
+  159|  //
+  160|  //          outArray[cur] = value;        // нашли место для очередного value
+  161|  //          itemRef = bucketRef[itemRef]; // перейти к следующему элементу
+  162|  //      }
+  163|  //  }
+  164|  
+  165|  	%outIndex  $2
+  166|  	%headIndex $4
+  167|  	%begin     $5
+  168|  	%itemRef   $6
+  169|  	%cur       $7
+  170|  	%value     $8
+  171|  
+  172|  	mov %outIndex, %zero
+  173|  	mov %bi, %zero
+  174|  
+  175|  	jmp fill_body             // goto loop body
+  176|  
+  177|  fill_cond:
+  178|  
+  179|  	add %bi, %bi, %one
+  180|  	sub %tmp1, %len, %bi      //
+  181|  	jlze fill_end             // if (tmp <= 0) exit loop max
+  182|  
+  183|  fill_body:
+  184|  
+  185|  	mov %headIndex, head[%bi]                   // var headIndex = bucketHead[bi];
+  186|  	sub %tmp1, %headIndex, %neg_one             // if (headIndex == -1) continue;
+  187|  	jz fill_cond                                // if (%headIndex == -1)
+  188|  
+  189|  	mov output[%outIndex], input[%headIndex]    // outArray[outIndex] = array[headIndex];
+  190|  	mov %begin, %outIndex                       // var begin = outIndex;
+  191|  	add %outIndex, %outIndex, %one              // ++outIndex;
+  192|  
+  193|  	mov %itemRef, refs[%headIndex]              // var itemRef = bucketRef[headIndex];
+  194|  
+  195|  	//----------- inner loop start (process refs in bucket)
+  196|  	//
+  197|  
+  198|  itemRef_cond:
+  199|  
+  200|  	add %tmp1, %itemRef, %zero
+  201|  	jlz fill_cond                     // while (itemRef >= 0)
+  202|  
+  203|  	mov %cur, %outIndex               // var cur = outIndex;
+  204|  	add %outIndex, %outIndex, %one    // ++outIndex;
+  205|  	mov %value, input[%itemRef]       // var value = array[itemRef];
+  206|  
+  207|  	//--------- while (cur > begin && outArray[cur - 1] > value)
+  208|  	//
+  209|  search_place:
+  210|  	sub %tmp1, %cur, %begin           // if (cur <= begin)
+  211|  	jlze place_found
+  212|  
+  213|  	sub %tmp2, %cur, %one              // tmp2 = cur - 1
+  214|  	sub %tmp1, output[%tmp2], %value   //  if (outArray[cur - 1] <= value)
+  215|  	jlze place_found
+  216|  
+  217|  	mov output[%cur], output[%tmp2]    // outArray[cur] = outArray[cur - 1];
+  218|  	sub %cur, %cur, %one               // --cur;
+  219|  
+  220|  	jmp search_place                   // end loop
+  221|  
+  222|  place_found:
+  223|      //
+  224|  	//------------------------------------------------------------
+  225|  
+  226|  	mov output[%cur], %value          // outArray[cur] = value;        // нашли место для очередного value
+  227|  	mov %itemRef, refs[%itemRef]      // itemRef = bucketRef[itemRef]; // перейти к следующему элементу
+  228|  
+  229|  	jmp itemRef_cond              // end inner loop
+  230|  
+  231|  	//
+  232|  	//----------- inner loop end (process refs in bucket)
+  233|  
+  234|  	jmp fill_cond             // check loop condition
+  235|  fill_end:
+
+-----------------------
+
+[Info] Constant '0' saved on address 0000_0003 (3)
+[Info] Constant '1' saved on address 0000_0004 (4)
+[Info] Constant '-1' saved on address 0000_0005 (5)
+[Info] Found data section
+[Info] Name: 'input', Address: 0000_0006 (6), Length: 10
+[Info] Name: 'output', Address: 0000_0010 (16), Length: 10
+[Info] Name: 'head', Address: 0000_001A (26), Length: 10
+[Info] Name: 'refs', Address: 0000_0024 (36), Length: 10
+[Info] Name: 'len', Address: 0000_002E (46), Length: 1
+[Info] Found code section
+[Info] Register alias definition: %zero -> $16
+[Info] Register alias definition: %one -> $17
+[Info] Register alias definition: %neg_one -> $18
+[Info] Using register alias: %zero -> $16
+[Info] mov 'Register: $16', 'IntValue: 0'
+[Info] Using register alias: %one -> $17
+[Info] mov 'Register: $17', 'IntValue: 1'
+[Info] Using register alias: %neg_one -> $18
+[Info] mov 'Register: $18', 'IntValue: -1'
+[Info] Register alias definition: %i -> $0
+[Info] Register alias definition: %len -> $1
+[Info] Register alias definition: %max -> $2
+[Info] Register alias definition: %tmp1 -> $10
+[Info] Register alias definition: %tmp2 -> $11
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %zero -> $16
+[Info] mov 'Register: $0', 'Register: $16'
+[Info] Using register alias: %len -> $1
+[Info] mov 'Register: $1', 'Variable 'len': Address=0000_002E (46), Offset=0, OffsetTypeType=Value'
+[Info] Using register alias: %max -> $2
+[Info] Using register alias: %zero -> $16
+[Info] mov 'Register: $2', 'Register: $16'
+[Info] Jump command 'jmp', mark 'max_body' (address unknown in this point, delayed)
+[Info] Mark 'max_cond': 0000_0037
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %one -> $17
+[Info] add 'Register: $0', 'Register: $0', 'Register: $17'
+[Info] OpCode Add, address of command: 0000_0037 (55)
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %len -> $1
+[Info] Using register alias: %i -> $0
+[Info] sub 'Register: $10', 'Register: $1', 'Register: $0'
+[Info] OpCode Sub, address of command: 0000_0038 (56)
+[Info] Jump command 'jlze', mark 'max_end' (address unknown in this point, delayed)
+[Info] Mark 'max_body': 0000_003B
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %neg_one -> $18
+[Info] mov 'Variable 'head': Address=0000_001A (26), Offset=0, OffsetTypeType=Register', 'Register: $18'
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %neg_one -> $18
+[Info] mov 'Variable 'refs': Address=0000_0024 (36), Offset=0, OffsetTypeType=Register', 'Register: $18'
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %i -> $0
+[Info] mov 'Register: $10', 'Variable 'input': Address=0000_0006 (6), Offset=0, OffsetTypeType=Register'
+[Info] Using register alias: %tmp2 -> $11
+[Info] Using register alias: %max -> $2
+[Info] Using register alias: %tmp1 -> $10
+[Info] sub 'Register: $11', 'Register: $2', 'Register: $10'
+[Info] OpCode Sub, address of command: 0000_003E (62)
+[Info] Jump command 'jgze', condition 'Jgze' (2), mark 'max_cond' 0000_0037 (55)
+[Info] Using register alias: %max -> $2
+[Info] Using register alias: %tmp1 -> $10
+[Info] mov 'Register: $2', 'Register: $10'
+[Info] Jump command 'jmp', condition 'Jmp' (0), mark 'max_cond' 0000_0037 (55)
+[Info] Mark 'max_end': 0000_0044
+[Info] Using register alias: %max -> $2
+[Info] Using register alias: %max -> $2
+[Info] Using register alias: %one -> $17
+[Info] add 'Register: $2', 'Register: $2', 'Register: $17'
+[Info] OpCode Add, address of command: 0000_0044 (68)
+[Info] Register alias definition: %bi -> $3
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %zero -> $16
+[Info] mov 'Register: $0', 'Register: $16'
+[Info] Using register alias: %len -> $1
+[Info] mov 'Register: $1', 'Variable 'len': Address=0000_002E (46), Offset=0, OffsetTypeType=Value'
+[Info] Jump command 'jmp', mark 'bucket_body' (address unknown in this point, delayed)
+[Info] Mark 'bucket_cond': 0000_0049
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %one -> $17
+[Info] add 'Register: $0', 'Register: $0', 'Register: $17'
+[Info] OpCode Add, address of command: 0000_0049 (73)
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %len -> $1
+[Info] Using register alias: %i -> $0
+[Info] sub 'Register: $10', 'Register: $1', 'Register: $0'
+[Info] OpCode Sub, address of command: 0000_004A (74)
+[Info] Jump command 'jlze', mark 'bucket_end' (address unknown in this point, delayed)
+[Info] Mark 'bucket_body': 0000_004D
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %len -> $1
+[Info] Using register alias: %i -> $0
+[Info] mul 'Register: $10', 'Register: $1', 'Variable 'input': Address=0000_0006 (6), Offset=0, OffsetTypeType=Register'
+[Info] OpCode Mul, address of command: 0000_004E (78)
+[Info] Using register alias: %bi -> $3
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %max -> $2
+[Info] div 'Register: $3', 'Register: $10', 'Register: $2'
+[Info] OpCode Div, address of command: 0000_004F (79)
+[Info] Using register alias: %i -> $0
+[Info] Using register alias: %bi -> $3
+[Info] mov 'Variable 'refs': Address=0000_0024 (36), Offset=0, OffsetTypeType=Register', 'Variable 'head': Address=0000_001A (26), Offset=3, OffsetTypeType=Register'
+[Info] Using register alias: %bi -> $3
+[Info] Using register alias: %i -> $0
+[Info] mov 'Variable 'head': Address=0000_001A (26), Offset=3, OffsetTypeType=Register', 'Register: $0'
+[Info] Jump command 'jmp', condition 'Jmp' (0), mark 'bucket_cond' 0000_0049 (73)
+[Info] Mark 'bucket_end': 0000_0055
+[Info] Register alias definition: %outIndex -> $2
+[Info] Register alias definition: %headIndex -> $4
+[Info] Register alias definition: %begin -> $5
+[Info] Register alias definition: %itemRef -> $6
+[Info] Register alias definition: %cur -> $7
+[Info] Register alias definition: %value -> $8
+[Info] Using register alias: %outIndex -> $2
+[Info] Using register alias: %zero -> $16
+[Info] mov 'Register: $2', 'Register: $16'
+[Info] Using register alias: %bi -> $3
+[Info] Using register alias: %zero -> $16
+[Info] mov 'Register: $3', 'Register: $16'
+[Info] Jump command 'jmp', mark 'fill_body' (address unknown in this point, delayed)
+[Info] Mark 'fill_cond': 0000_0059
+[Info] Using register alias: %bi -> $3
+[Info] Using register alias: %bi -> $3
+[Info] Using register alias: %one -> $17
+[Info] add 'Register: $3', 'Register: $3', 'Register: $17'
+[Info] OpCode Add, address of command: 0000_0059 (89)
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %len -> $1
+[Info] Using register alias: %bi -> $3
+[Info] sub 'Register: $10', 'Register: $1', 'Register: $3'
+[Info] OpCode Sub, address of command: 0000_005A (90)
+[Info] Jump command 'jlze', mark 'fill_end' (address unknown in this point, delayed)
+[Info] Mark 'fill_body': 0000_005D
+[Info] Using register alias: %headIndex -> $4
+[Info] Using register alias: %bi -> $3
+[Info] mov 'Register: $4', 'Variable 'head': Address=0000_001A (26), Offset=3, OffsetTypeType=Register'
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %headIndex -> $4
+[Info] Using register alias: %neg_one -> $18
+[Info] sub 'Register: $10', 'Register: $4', 'Register: $18'
+[Info] OpCode Sub, address of command: 0000_005E (94)
+[Info] Jump command 'jz', condition 'Jz' (9), mark 'fill_cond' 0000_0059 (89)
+[Info] Using register alias: %outIndex -> $2
+[Info] Using register alias: %headIndex -> $4
+[Info] mov 'Variable 'output': Address=0000_0010 (16), Offset=2, OffsetTypeType=Register', 'Variable 'input': Address=0000_0006 (6), Offset=4, OffsetTypeType=Register'
+[Info] Using register alias: %begin -> $5
+[Info] Using register alias: %outIndex -> $2
+[Info] mov 'Register: $5', 'Register: $2'
+[Info] Using register alias: %outIndex -> $2
+[Info] Using register alias: %outIndex -> $2
+[Info] Using register alias: %one -> $17
+[Info] add 'Register: $2', 'Register: $2', 'Register: $17'
+[Info] OpCode Add, address of command: 0000_0064 (100)
+[Info] Using register alias: %itemRef -> $6
+[Info] Using register alias: %headIndex -> $4
+[Info] mov 'Register: $6', 'Variable 'refs': Address=0000_0024 (36), Offset=4, OffsetTypeType=Register'
+[Info] Mark 'itemRef_cond': 0000_0066
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %itemRef -> $6
+[Info] Using register alias: %zero -> $16
+[Info] add 'Register: $10', 'Register: $6', 'Register: $16'
+[Info] OpCode Add, address of command: 0000_0066 (102)
+[Info] Jump command 'jlz', condition 'Jlz' (A), mark 'fill_cond' 0000_0059 (89)
+[Info] Using register alias: %cur -> $7
+[Info] Using register alias: %outIndex -> $2
+[Info] mov 'Register: $7', 'Register: $2'
+[Info] Using register alias: %outIndex -> $2
+[Info] Using register alias: %outIndex -> $2
+[Info] Using register alias: %one -> $17
+[Info] add 'Register: $2', 'Register: $2', 'Register: $17'
+[Info] OpCode Add, address of command: 0000_006A (106)
+[Info] Using register alias: %value -> $8
+[Info] Using register alias: %itemRef -> $6
+[Info] mov 'Register: $8', 'Variable 'input': Address=0000_0006 (6), Offset=6, OffsetTypeType=Register'
+[Info] Mark 'search_place': 0000_006C
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %cur -> $7
+[Info] Using register alias: %begin -> $5
+[Info] sub 'Register: $10', 'Register: $7', 'Register: $5'
+[Info] OpCode Sub, address of command: 0000_006C (108)
+[Info] Jump command 'jlze', mark 'place_found' (address unknown in this point, delayed)
+[Info] Using register alias: %tmp2 -> $11
+[Info] Using register alias: %cur -> $7
+[Info] Using register alias: %one -> $17
+[Info] sub 'Register: $11', 'Register: $7', 'Register: $17'
+[Info] OpCode Sub, address of command: 0000_006F (111)
+[Info] Using register alias: %tmp1 -> $10
+[Info] Using register alias: %tmp2 -> $11
+[Info] Using register alias: %value -> $8
+[Info] sub 'Register: $10', 'Variable 'output': Address=0000_0010 (16), Offset=11, OffsetTypeType=Register', 'Register: $8'
+[Info] OpCode Sub, address of command: 0000_0071 (113)
+[Info] Jump command 'jlze', mark 'place_found' (address unknown in this point, delayed)
+[Info] Using register alias: %cur -> $7
+[Info] Using register alias: %tmp2 -> $11
+[Info] mov 'Variable 'output': Address=0000_0010 (16), Offset=7, OffsetTypeType=Register', 'Variable 'output': Address=0000_0010 (16), Offset=11, OffsetTypeType=Register'
+[Info] Using register alias: %cur -> $7
+[Info] Using register alias: %cur -> $7
+[Info] Using register alias: %one -> $17
+[Info] sub 'Register: $7', 'Register: $7', 'Register: $17'
+[Info] OpCode Sub, address of command: 0000_0076 (118)
+[Info] Jump command 'jmp', condition 'Jmp' (0), mark 'search_place' 0000_006C (108)
+[Info] Mark 'place_found': 0000_0079
+[Info] Using register alias: %cur -> $7
+[Info] Using register alias: %value -> $8
+[Info] mov 'Variable 'output': Address=0000_0010 (16), Offset=7, OffsetTypeType=Register', 'Register: $8'
+[Info] Using register alias: %itemRef -> $6
+[Info] Using register alias: %itemRef -> $6
+[Info] mov 'Register: $6', 'Variable 'refs': Address=0000_0024 (36), Offset=6, OffsetTypeType=Register'
+[Info] Jump command 'jmp', condition 'Jmp' (0), mark 'itemRef_cond' 0000_0066 (102)
+[Info] Jump command 'jmp', condition 'Jmp' (0), mark 'fill_cond' 0000_0059 (89)
+[Info] Mark 'fill_end': 0000_007F
+[Info] Process delayed mark 'max_body': set disp32 value (0000_003B (59)) in address 0000_0036 (54)
+[Info] Process delayed mark 'max_end': set disp32 value (0000_0044 (68)) in address 0000_003A (58)
+[Info] Process delayed mark 'bucket_body': set disp32 value (0000_004D (77)) in address 0000_0048 (72)
+[Info] Process delayed mark 'bucket_end': set disp32 value (0000_0055 (85)) in address 0000_004C (76)
+[Info] Process delayed mark 'fill_body': set disp32 value (0000_005D (93)) in address 0000_0058 (88)
+[Info] Process delayed mark 'fill_end': set disp32 value (0000_007F (127)) in address 0000_005C (92)
+[Info] Process delayed mark 'place_found': set disp32 value (0000_0079 (121)) in address 0000_006E (110)
+[Info] Process delayed mark 'place_found': set disp32 value (0000_0079 (121)) in address 0000_0073 (115)
+
+-----------------------
+
+                 0 => X"06FA_FAFA",  -- [0000_0000] logical_xor r250, r250, r250
+                 1 => X"4100_FA00",  -- [0000_0001] branch_indexed 0 r250
+                 2 => X"0000_002F",  -- [0000_0002] disp32: 0000_002F (47)
+                 3 => X"0000_0000",  -- [0000_0003] Literal 0
+                 4 => X"0000_0001",  -- [0000_0004] Literal 1
+                 5 => X"FFFF_FFFF",  -- [0000_0005] Literal -1
+                 6 => X"0000_002C",  -- [0000_0006] Variable input[0] (len = 10)
+                 7 => X"0000_0016",  -- [0000_0007] 
+                 8 => X"0000_000D",  -- [0000_0008] 
+                 9 => X"0000_0003",  -- [0000_0009] 
+                10 => X"0000_0004",  -- [0000_000A] 
+                11 => X"0000_0078",  -- [0000_000B] 
+                12 => X"0000_000E",  -- [0000_000C] 
+                13 => X"0000_0044",  -- [0000_000D] 
+                14 => X"0000_002A",  -- [0000_000E] 
+                15 => X"0000_004D",  -- [0000_000F] 
+                16 => X"0000_0000",  -- [0000_0010] Variable output[0] (len = 10)
+                17 => X"0000_0000",  -- [0000_0011] 
+                18 => X"0000_0000",  -- [0000_0012] 
+                19 => X"0000_0000",  -- [0000_0013] 
+                20 => X"0000_0000",  -- [0000_0014] 
+                21 => X"0000_0000",  -- [0000_0015] 
+                22 => X"0000_0000",  -- [0000_0016] 
+                23 => X"0000_0000",  -- [0000_0017] 
+                24 => X"0000_0000",  -- [0000_0018] 
+                25 => X"0000_0000",  -- [0000_0019] 
+                26 => X"0000_0000",  -- [0000_001A] Variable head[0] (len = 10)
+                27 => X"0000_0000",  -- [0000_001B] 
+                28 => X"0000_0000",  -- [0000_001C] 
+                29 => X"0000_0000",  -- [0000_001D] 
+                30 => X"0000_0000",  -- [0000_001E] 
+                31 => X"0000_0000",  -- [0000_001F] 
+                32 => X"0000_0000",  -- [0000_0020] 
+                33 => X"0000_0000",  -- [0000_0021] 
+                34 => X"0000_0000",  -- [0000_0022] 
+                35 => X"0000_0000",  -- [0000_0023] 
+                36 => X"0000_0000",  -- [0000_0024] Variable refs[0] (len = 10)
+                37 => X"0000_0000",  -- [0000_0025] 
+                38 => X"0000_0000",  -- [0000_0026] 
+                39 => X"0000_0000",  -- [0000_0027] 
+                40 => X"0000_0000",  -- [0000_0028] 
+                41 => X"0000_0000",  -- [0000_0029] 
+                42 => X"0000_0000",  -- [0000_002A] 
+                43 => X"0000_0000",  -- [0000_002B] 
+                44 => X"0000_0000",  -- [0000_002C] 
+                45 => X"0000_0000",  -- [0000_002D] 
+                46 => X"0000_000A",  -- [0000_002E] Variable len[0] (len = 1)
+                47 => X"3010_FA03",  -- [0000_002F] load_quick r16 <- M[ r250 + (3) ]
+                48 => X"3011_FA04",  -- [0000_0030] load_quick r17 <- M[ r250 + (4) ]
+                49 => X"3012_FA05",  -- [0000_0031] load_quick r18 <- M[ r250 + (5) ]
+                50 => X"0000_10FA",  -- [0000_0032] add r0, r16, r250
+                51 => X"3001_FA2E",  -- [0000_0033] load_quick r1 <- M[ r250 + (46) ]
+                52 => X"0002_10FA",  -- [0000_0034] add r2, r16, r250
+                53 => X"4100_FA00",  -- [0000_0035] branch_indexed 0 r250
+                54 => X"0000_003B",  -- [0000_0036] disp32: 0000_003B (59)
+                55 => X"0000_0011",  -- [0000_0037] add r0, r0, r17
+                56 => X"010A_0100",  -- [0000_0038] subtract r10, r1, r0
+                57 => X"410B_FA00",  -- [0000_0039] branch_indexed B r250
+                58 => X"0000_0044",  -- [0000_003A] disp32: 0000_0044 (68)
+                59 => X"3112_001A",  -- [0000_003B] store_quick M[ r0 + (26) ] <- r18
+                60 => X"3112_0024",  -- [0000_003C] store_quick M[ r0 + (36) ] <- r18
+                61 => X"300A_0006",  -- [0000_003D] load_quick r10 <- M[ r0 + (6) ]
+                62 => X"010B_020A",  -- [0000_003E] subtract r11, r2, r10
+                63 => X"4102_FA00",  -- [0000_003F] branch_indexed 2 r250
+                64 => X"0000_0037",  -- [0000_0040] disp32: 0000_0037 (55)
+                65 => X"0002_0AFA",  -- [0000_0041] add r2, r10, r250
+                66 => X"4100_FA00",  -- [0000_0042] branch_indexed 0 r250
+                67 => X"0000_0037",  -- [0000_0043] disp32: 0000_0037 (55)
+                68 => X"0002_0211",  -- [0000_0044] add r2, r2, r17
+                69 => X"0000_10FA",  -- [0000_0045] add r0, r16, r250
+                70 => X"3001_FA2E",  -- [0000_0046] load_quick r1 <- M[ r250 + (46) ]
+                71 => X"4100_FA00",  -- [0000_0047] branch_indexed 0 r250
+                72 => X"0000_004D",  -- [0000_0048] disp32: 0000_004D (77)
+                73 => X"0000_0011",  -- [0000_0049] add r0, r0, r17
+                74 => X"010A_0100",  -- [0000_004A] subtract r10, r1, r0
+                75 => X"410B_FA00",  -- [0000_004B] branch_indexed B r250
+                76 => X"0000_0055",  -- [0000_004C] disp32: 0000_0055 (85)
+                77 => X"30FC_0006",  -- [0000_004D] load_quick r252 <- M[ r0 + (6) ]
+                78 => X"020A_01FC",  -- [0000_004E] multiply r10, r1, r252
+                79 => X"0303_0A02",  -- [0000_004F] divide r3, r10, r2
+                80 => X"30FE_031A",  -- [0000_0050] load_quick r254 <- M[ r3 + (26) ]
+                81 => X"31FE_0024",  -- [0000_0051] store_quick M[ r0 + (36) ] <- r254
+                82 => X"3100_031A",  -- [0000_0052] store_quick M[ r3 + (26) ] <- r0
+                83 => X"4100_FA00",  -- [0000_0053] branch_indexed 0 r250
+                84 => X"0000_0049",  -- [0000_0054] disp32: 0000_0049 (73)
+                85 => X"0002_10FA",  -- [0000_0055] add r2, r16, r250
+                86 => X"0003_10FA",  -- [0000_0056] add r3, r16, r250
+                87 => X"4100_FA00",  -- [0000_0057] branch_indexed 0 r250
+                88 => X"0000_005D",  -- [0000_0058] disp32: 0000_005D (93)
+                89 => X"0003_0311",  -- [0000_0059] add r3, r3, r17
+                90 => X"010A_0103",  -- [0000_005A] subtract r10, r1, r3
+                91 => X"410B_FA00",  -- [0000_005B] branch_indexed B r250
+                92 => X"0000_007F",  -- [0000_005C] disp32: 0000_007F (127)
+                93 => X"3004_031A",  -- [0000_005D] load_quick r4 <- M[ r3 + (26) ]
+                94 => X"010A_0412",  -- [0000_005E] subtract r10, r4, r18
+                95 => X"4109_FA00",  -- [0000_005F] branch_indexed 9 r250
+                96 => X"0000_0059",  -- [0000_0060] disp32: 0000_0059 (89)
+                97 => X"30FE_0406",  -- [0000_0061] load_quick r254 <- M[ r4 + (6) ]
+                98 => X"31FE_0210",  -- [0000_0062] store_quick M[ r2 + (16) ] <- r254
+                99 => X"0005_02FA",  -- [0000_0063] add r5, r2, r250
+               100 => X"0002_0211",  -- [0000_0064] add r2, r2, r17
+               101 => X"3006_0424",  -- [0000_0065] load_quick r6 <- M[ r4 + (36) ]
+               102 => X"000A_0610",  -- [0000_0066] add r10, r6, r16
+               103 => X"410A_FA00",  -- [0000_0067] branch_indexed A r250
+               104 => X"0000_0059",  -- [0000_0068] disp32: 0000_0059 (89)
+               105 => X"0007_02FA",  -- [0000_0069] add r7, r2, r250
+               106 => X"0002_0211",  -- [0000_006A] add r2, r2, r17
+               107 => X"3008_0606",  -- [0000_006B] load_quick r8 <- M[ r6 + (6) ]
+               108 => X"010A_0705",  -- [0000_006C] subtract r10, r7, r5
+               109 => X"410B_FA00",  -- [0000_006D] branch_indexed B r250
+               110 => X"0000_0079",  -- [0000_006E] disp32: 0000_0079 (121)
+               111 => X"010B_0711",  -- [0000_006F] subtract r11, r7, r17
+               112 => X"30FB_0B10",  -- [0000_0070] load_quick r251 <- M[ r11 + (16) ]
+               113 => X"010A_FB08",  -- [0000_0071] subtract r10, r251, r8
+               114 => X"410B_FA00",  -- [0000_0072] branch_indexed B r250
+               115 => X"0000_0079",  -- [0000_0073] disp32: 0000_0079 (121)
+               116 => X"30FE_0B10",  -- [0000_0074] load_quick r254 <- M[ r11 + (16) ]
+               117 => X"31FE_0710",  -- [0000_0075] store_quick M[ r7 + (16) ] <- r254
+               118 => X"0107_0711",  -- [0000_0076] subtract r7, r7, r17
+               119 => X"4100_FA00",  -- [0000_0077] branch_indexed 0 r250
+               120 => X"0000_006C",  -- [0000_0078] disp32: 0000_006C (108)
+               121 => X"3108_0710",  -- [0000_0079] store_quick M[ r7 + (16) ] <- r8
+               122 => X"3006_0624",  -- [0000_007A] load_quick r6 <- M[ r6 + (36) ]
+               123 => X"4100_FA00",  -- [0000_007B] branch_indexed 0 r250
+               124 => X"0000_0066",  -- [0000_007C] disp32: 0000_0066 (102)
+               125 => X"4100_FA00",  -- [0000_007D] branch_indexed 0 r250
+               126 => X"0000_0059",  -- [0000_007E] disp32: 0000_0059 (89)
+

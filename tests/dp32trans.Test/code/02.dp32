@@ -1,0 +1,36 @@
+.data
+	
+	var0[3],
+	var1[3] {1},
+	var2 {1},
+	var3 {2, 3, 4, -1, -2}
+
+.code
+
+	mov $1, $0 
+	mov $1, var1
+	mov $1, 11
+	mov $1, -11	
+	mov var1, $0 
+	mov var1, var3
+	mov var1, var3[1]
+	mov var1[1], var3
+	mov var1, 11
+	mov var1, -11
+	mov var1[$1], var3[$3]
+
+m8:
+	jmp  m1
+	jnz  m2
+	jgze m3
+	jgz  m4
+	jz   m5
+	jlz  m6
+	jlze m7
+
+	nop 
+	nop
+	jmp  m8
+
+m1: m2: m3: m4: m5: m6: m7:
+	nop

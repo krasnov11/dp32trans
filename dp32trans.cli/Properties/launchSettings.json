@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "dp32trans.cli": {
+      "commandName": "Project",
+      "commandLineArgs": "bucket_sort.dp32"
+    }
+  }
+}
